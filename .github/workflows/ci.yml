@@ -1,0 +1,66 @@
+name: ci
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    container: ros:jazzy-ros-base
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      ROS_DOMAIN_ID: "37"
+      ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Verify LF line endings
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          if git ls-files --eol | grep -E '(i|w)/(crlf|mixed)'; then
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: |
+          apt-get update
+          rosdep update --rosdistro jazzy
+          rosdep install --from-paths src --ignore-src --rosdistro jazzy -y
+
+      - name: Build
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --event-handlers console_direct+
+
+      - name: Test
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          source install/local_setup.bash
+          colcon test --event-handlers console_direct+ --return-code-on-test-failure
+
+      - name: Test summary
+        if: always()
+        run: colcon test-result --all --verbose
+
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: colcon-logs
+          path: |
+            log/
+            build/*/test_results/

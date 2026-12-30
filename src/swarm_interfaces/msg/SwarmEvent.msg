@@ -1,0 +1,30 @@
+uint8 LEADER_LOST=0
+uint8 LEADER_ELECTED=1
+uint8 PATH_PLANNED=2
+uint8 REPLANNED=3
+uint8 PLANNING_FAILED=4
+uint8 ARRIVAL_CONFIRMED=5
+uint8 NODE_FAILED=6
+uint8 NODE_EXITED=7
+uint8 ROBOT_INACTIVE=8
+uint8 EMERGENCY_STOP_ENGAGED=9
+uint8 EMERGENCY_STOP_RELEASED=10
+uint8 LOCAL_MINIMUM=11
+uint8 COLLISION=12
+uint8 FORMATION_CHANGED=13
+
+uint8 TRIGGER_NONE=0
+uint8 TRIGGER_NEW_OBSTACLE=1
+uint8 TRIGGER_PATH_DEVIATION=2
+uint8 TRIGGER_NEW_LEADER=3
+uint8 TRIGGER_LOCAL_MINIMUM=4
+
+builtin_interfaces/Time stamp
+uint8 type
+uint8 trigger
+uint8 reporter_id
+uint8 subject_id
+uint32 epoch
+string algorithm
+float64 duration_ms
+string detail

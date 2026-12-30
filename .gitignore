@@ -1,0 +1,14 @@
+/build/
+/install/
+/log/
+/src/webots_ros2/
+/results/
+__pycache__/
+*.pyc
+.pytest_cache/
+.vscode/
+.idea/
+*.db3
+*.mcap
+.*.wbproj
+.*.jpg

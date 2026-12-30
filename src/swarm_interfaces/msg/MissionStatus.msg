@@ -1,0 +1,10 @@
+builtin_interfaces/Time stamp
+uint32 mission_id
+swarm_interfaces/MissionState phase
+uint8 leader_id
+uint32 epoch
+uint8 total_robots
+uint8 completed_robots
+uint8 remaining_robots
+uint8 inactive_robots
+swarm_interfaces/Heartbeat[] robots

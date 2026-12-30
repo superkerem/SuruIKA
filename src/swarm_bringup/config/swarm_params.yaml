@@ -1,0 +1,32 @@
+/**:
+  ros__parameters:
+    T_h: 0.5
+    T_d: 2.0
+    T_ok: 0.5
+    battery_weight: 0.4
+    distance_weight: 0.6
+    formation:
+      distance: 1.0
+      angle_deg: 35.0
+      column_corridor_width: 1.2
+    gs_heartbeat_timeout: 5.0
+    control_rate_hz: 20.0
+    ekf_rate_hz: 20.0
+    map_rate_hz: 5.0
+    lookahead_distance: 0.6
+    grid_resolution: 0.1
+    inflation_radius: 0.25
+    path_deviation_threshold: 1.0
+    apf_d0_obstacle: 0.6
+    apf_d0_robot: 0.5
+    approach_distance_sim: 2.0
+    approach_distance_field: 1.0
+    final_approach_timeout: 20.0
+    local_min_stuck_timeout: 5.0
+    disable_stuck_timeout: 10.0
+    emergency_brake_distance: 0.15
+    max_speed_sim: 0.5
+    max_speed_field: 0.3
+    arena_size_sim: 20.0
+    arena_size_field: 6.0
+    run_timeout: 300.0

@@ -1,0 +1,88 @@
+shared_topics:
+  /mission/target:
+    type: swarm_interfaces/msg/MissionTarget
+    reliability: reliable
+    durability: transient_local
+    depth: 1
+  /mission/stop:
+    type: std_msgs/msg/Bool
+    reliability: reliable
+    durability: transient_local
+    depth: 1
+  /mission/status:
+    type: swarm_interfaces/msg/MissionStatus
+    reliability: reliable
+    durability: volatile
+    depth: 10
+  /ground_station/heartbeat:
+    type: std_msgs/msg/Header
+    reliability: best_effort
+    durability: volatile
+    depth: 5
+  /swarm/heartbeat:
+    type: swarm_interfaces/msg/Heartbeat
+    reliability: best_effort
+    durability: volatile
+    depth: 30
+  /swarm/leader:
+    type: swarm_interfaces/msg/LeaderAnnouncement
+    reliability: reliable
+    durability: transient_local
+    depth: 1
+  /swarm/election:
+    type: swarm_interfaces/msg/ElectionMessage
+    reliability: reliable
+    durability: volatile
+    depth: 50
+  /swarm/path:
+    type: nav_msgs/msg/Path
+    reliability: reliable
+    durability: transient_local
+    depth: 1
+  /swarm/map_updates:
+    type: swarm_interfaces/msg/MapUpdate
+    reliability: reliable
+    durability: volatile
+    depth: 100
+  /swarm/events:
+    type: swarm_interfaces/msg/SwarmEvent
+    reliability: reliable
+    durability: volatile
+    depth: 100
+
+robot_topics:
+  cmd_vel:
+    type: geometry_msgs/msg/Twist
+    reliability: best_effort
+    durability: volatile
+    depth: 5
+  odom:
+    type: nav_msgs/msg/Odometry
+    reliability: best_effort
+    durability: volatile
+    depth: 5
+  scan:
+    type: sensor_msgs/msg/LaserScan
+    reliability: best_effort
+    durability: volatile
+    depth: 5
+  imu:
+    type: sensor_msgs/msg/Imu
+    reliability: best_effort
+    durability: volatile
+    depth: 5
+  wheel/odom:
+    type: nav_msgs/msg/Odometry
+    reliability: best_effort
+    durability: volatile
+    depth: 5
+  contact:
+    type: std_msgs/msg/Bool
+    reliability: best_effort
+    durability: volatile
+    depth: 5
+  battery:
+    type: sensor_msgs/msg/BatteryState
+    reliability: best_effort
+    durability: volatile
+    depth: 5
