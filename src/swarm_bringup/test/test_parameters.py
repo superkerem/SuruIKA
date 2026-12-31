@@ -27,6 +27,7 @@ SPECIFIED_VALUES = {
     'apf_d0_robot': 0.5,
     'approach_distance_sim': 2.0,
     'approach_distance_field': 1.0,
+    'final_approach_speed': 0.1,
     'final_approach_timeout': 20.0,
     'local_min_stuck_timeout': 5.0,
     'disable_stuck_timeout': 10.0,

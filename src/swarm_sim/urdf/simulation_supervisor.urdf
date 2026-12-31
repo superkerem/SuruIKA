@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<robot name="simulation_supervisor">
+  <webots>
+    <plugin type="swarm_sim::SimulationSupervisor"/>
+  </webots>
+</robot>
