@@ -3,7 +3,7 @@ project(swarm_bringup NONE)
 
 find_package(ament_cmake REQUIRED)
 
-install(DIRECTORY config DESTINATION share/${PROJECT_NAME})
+install(DIRECTORY config launch DESTINATION share/${PROJECT_NAME})
 
 if(BUILD_TESTING)
   find_package(ament_cmake_pytest REQUIRED)

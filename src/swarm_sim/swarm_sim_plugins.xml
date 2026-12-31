@@ -1,0 +1,8 @@
+<library path="swarm_sim_plugins">
+  <class type="swarm_sim::SwarmRobotDriver" base_class_type="webots_ros2_driver::PluginInterface">
+    <description>Simulated hardware layer of the swarm robot</description>
+  </class>
+  <class type="swarm_sim::SimulationSupervisor" base_class_type="webots_ros2_driver::PluginInterface">
+    <description>Simulation clock source and orderly simulator shutdown</description>
+  </class>
+</library>

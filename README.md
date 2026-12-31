@@ -9,10 +9,10 @@ Depo kökü `~/ros2_ws` dizinidir. `src/webots_ros2`, `build/`, `install/` ve `l
 ```bash
 cd ~/ros2_ws
 source scripts/env.sh sim
-rosdep install --from-paths src/swarm_interfaces src/swarm_bringup --ignore-src -y
-colcon build --symlink-install --packages-select swarm_interfaces swarm_bringup
+rosdep install --from-paths src/swarm_interfaces src/swarm_bringup src/swarm_sim --ignore-src --skip-keys webots_ros2_driver -y
+colcon build --symlink-install --packages-select swarm_interfaces swarm_sim swarm_bringup
 source scripts/env.sh sim
-colcon test --packages-select swarm_interfaces swarm_bringup --return-code-on-test-failure
+colcon test --packages-select swarm_interfaces swarm_sim swarm_bringup --return-code-on-test-failure
 colcon test-result --all --verbose
 ```
 
@@ -23,10 +23,59 @@ colcon test-result --all --verbose
 | Aşama | İçerik | Durum |
 |---|---|---|
 | 1 | Git/CI, `swarm_interfaces`, `swarm_bringup` parametreleri | Tamamlandı |
-| 2 | `swarm_sim` ve tek robot testi | Bekliyor |
+| 2 | `swarm_sim` ve tek robot testi | Tamamlandı |
 | 3 | Çekirdek algoritmalar ve 5 düğüm | Bekliyor |
 | 4 | `swarm_ground_station`, çoklu robot, `launch_testing` | Bekliyor |
 | 5 | `swarm_experiments`, `swarm_analysis`, `swarm_firmware` | Bekliyor |
+
+## Simülasyon
+
+```bash
+ros2 launch swarm_bringup simulation.launch.py robots:=3 density:=0.1 seed:=1
+```
+
+| Argüman | Varsayılan | Anlamı |
+|---|---|---|
+| `robots`, `density`, `algorithm`, `seed` | `1`, `0.1`, `astar`, `1` | Senaryo parametreleri |
+| `arena` | `sim` | `sim`: 20 × 20 m, `field`: 6 × 6 m |
+| `scenario` | boş | Var olan bir senaryo dizini; verilirse yenisi üretilmez |
+| `output` | `/tmp/swarm_scenarios` | Üretilen senaryoların yeri |
+| `gui`, `mode` | `true`, `realtime` | Başsız ve hızlı koşu için `gui:=false mode:=fast` |
+
+Launch dosyası yalnızca simülasyonu ve `/robot_N` sürücülerini başlatır; robotlar `/robot_N/cmd_vel` komutu bekler. Komut `0.3 s` kesilirse robot durur.
+
+Yalnızca senaryo üretmek için:
+
+```bash
+ros2 run swarm_sim generate_scenario --robots 5 --density 0.2 --seed 7 --output results/scenarios
+```
+
+Her senaryo dizini `world.wbt`, `SwarmRobot.proto` ve `scenario.yaml` dosyalarını içerir. Ölçülmüş saha düzeni `--arena field --layout duzen.yaml` ile verilir:
+
+```yaml
+obstacles:
+  - {x: 0.2, y: 0.4, length: 0.6, width: 0.4, yaw: 0.3}
+```
+
+Webots içinde tek robot testi (Webots kurulu olmalıdır, bu yüzden CI ve `colcon test` kapsamında değildir):
+
+```bash
+launch_test src/swarm_bringup/test/simulation_single_robot.py
+```
+
+### Modelde şartnamede olmayan değerler
+
+| Değer | Seçim |
+|---|---|
+| Tekerlek yarıçapı, tekerlek aralığı | `0.0325 m`, `0.128 m` |
+| Azami açısal hız | `2.0 rad/s` |
+| ToF menzili ve gürültüsü | `4.0 m`, ölçümün `%1`'i |
+| Sensör yayın hızı, simülasyon adımı | `20 Hz`, `10 ms` |
+| Batarya | `58600 J`, başlangıç doluluğu tohumla `%70`–`%100` |
+| Kutu kenarı | `sim`: `0.8`–`2.0 m`, `field`: `0.4`–`0.8 m` |
+| Varış panosu genişliği | `sim`: `4.0 m`, `field`: `1.5 m` |
+
+IMU ve enkoder gürültüsüzdür. Dünya koordinatlarının merkezi sahanın ortasıdır. Engeller robot sayısından bağımsızdır; aynı tohum ve yoğunluk her `N` için aynı engelleri üretir.
 
 ## Git düzeni
 
@@ -80,8 +129,10 @@ Alan anlamları:
 
 | Konu | Sorun | Karar aşaması |
 |---|---|---|
-| Güvenlik freni ve tampon | Ön ToF `0.15 m` altında robotu durdurur; tampon ise ancak temasla tetiklenir | 2 ve 3 |
 | Formasyon açısı | `psi = 35°` takipçiyi liderin önüne yerleştirir; arkada kalması için `psi = 180° ± 35°` gerekir | 3 |
 | Sütun düzeni eşiği | V düzeni gövdelerle birlikte `N = 3` için `1.30 m`, `N = 5` için `2.44 m` yer kaplar; eşik `1.2 m` | 3 |
 | Batarya eşiği | `INACTIVE` geçişi için sayısal değer tanımlı değil | 3 |
-| Son yanaşma hızı | "Düşük hız" için sayısal değer tanımlı değil | 3 |
+| Pano önünde yer paylaşımı | Panoya ilk değen robotlar orada kalırsa arkadan gelenlerin yolunu kapatır | 3 |
+| Hızlı kipte eşzamanlama | `mode:=fast` simülasyonu düğümleri beklemez; düğümler geç kalırsa sonuçlar bilgisayar hızına bağlı olur | 5 |
+
+Karara bağlanan: `FINAL_APPROACH` durumunda güvenlik freni ve panonun itme kuvveti kapalıdır, hız `final_approach_speed` ile sınırlanır. Diğer engeller ve robotlar için itme kuvveti açık kalır.

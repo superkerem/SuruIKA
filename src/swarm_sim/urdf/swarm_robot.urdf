@@ -1,0 +1,44 @@
+<?xml version="1.0"?>
+<robot name="swarm_robot">
+  <webots>
+    <device reference="tof_0" type="DistanceSensor">
+      <ros>
+        <enabled>false</enabled>
+      </ros>
+    </device>
+    <device reference="tof_1" type="DistanceSensor">
+      <ros>
+        <enabled>false</enabled>
+      </ros>
+    </device>
+    <device reference="tof_2" type="DistanceSensor">
+      <ros>
+        <enabled>false</enabled>
+      </ros>
+    </device>
+    <device reference="tof_3" type="DistanceSensor">
+      <ros>
+        <enabled>false</enabled>
+      </ros>
+    </device>
+    <device reference="tof_4" type="DistanceSensor">
+      <ros>
+        <enabled>false</enabled>
+      </ros>
+    </device>
+    <plugin type="swarm_sim::SwarmRobotDriver">
+      <wheelRadius>0.0325</wheelRadius>
+      <wheelSeparation>0.128</wheelSeparation>
+      <maxLinearSpeed>0.5</maxLinearSpeed>
+      <maxAngularSpeed>2.0</maxAngularSpeed>
+      <maxWheelSpeed>20.0</maxWheelSpeed>
+      <scanFieldOfView>2.0943951023931953</scanFieldOfView>
+      <scanRangeMin>0.04</scanRangeMin>
+      <scanRangeMax>4.0</scanRangeMax>
+      <batteryCapacity>58600.0</batteryCapacity>
+      <sensorPeriod>0.05</sensorPeriod>
+      <batteryPeriod>1.0</batteryPeriod>
+      <commandTimeout>0.3</commandTimeout>
+    </plugin>
+  </webots>
+</robot>

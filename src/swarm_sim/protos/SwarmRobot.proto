@@ -1,0 +1,263 @@
+#VRML_SIM R2025a utf8
+
+PROTO SwarmRobot [
+  field SFVec3f translation 0 0 0
+  field SFRotation rotation 0 0 1 0
+  field SFString name "robot_1"
+  field SFString controller "<extern>"
+  field MFFloat battery [58600, 58600, 0]
+  field SFColor bodyColor 0.13 0.37 0.7
+]
+{
+  Robot {
+    translation IS translation
+    rotation IS rotation
+    name IS name
+    controller IS controller
+    battery IS battery
+    synchronization TRUE
+    supervisor FALSE
+    children [
+      Pose {
+        translation -0.005 0 0.06
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor IS bodyColor
+              roughness 0.6
+              metalness 0
+            }
+            geometry Box {
+              size 0.19 0.104 0.08
+            }
+          }
+        ]
+      }
+      HingeJoint {
+        jointParameters HingeJointParameters {
+          axis 0 1 0
+          anchor 0 0.064 0.0325
+        }
+        device [
+          RotationalMotor {
+            name "left_wheel_motor"
+            maxVelocity 20
+            maxTorque 0.3
+            acceleration 40
+          }
+          PositionSensor {
+            name "left_wheel_encoder"
+          }
+        ]
+        endPoint Solid {
+          translation 0 0.064 0.0325
+          rotation 1 0 0 1.5707963267948966
+          name "left_wheel"
+          contactMaterial "wheel"
+          children [
+            Shape {
+              appearance PBRAppearance { baseColor 0.08 0.08 0.08 roughness 0.8 metalness 0 }
+              geometry Cylinder {
+                height 0.022
+                radius 0.0325
+                subdivision 32
+              }
+            }
+          ]
+          boundingObject Cylinder {
+            height 0.001
+            radius 0.0325
+            subdivision 32
+          }
+          physics Physics {
+            density -1
+            mass 0.05
+          }
+        }
+      }
+      HingeJoint {
+        jointParameters HingeJointParameters {
+          axis 0 1 0
+          anchor 0 -0.064 0.0325
+        }
+        device [
+          RotationalMotor {
+            name "right_wheel_motor"
+            maxVelocity 20
+            maxTorque 0.3
+            acceleration 40
+          }
+          PositionSensor {
+            name "right_wheel_encoder"
+          }
+        ]
+        endPoint Solid {
+          translation 0 -0.064 0.0325
+          rotation 1 0 0 1.5707963267948966
+          name "right_wheel"
+          contactMaterial "wheel"
+          children [
+            Shape {
+              appearance PBRAppearance { baseColor 0.08 0.08 0.08 roughness 0.8 metalness 0 }
+              geometry Cylinder {
+                height 0.022
+                radius 0.0325
+                subdivision 32
+              }
+            }
+          ]
+          boundingObject Cylinder {
+            height 0.001
+            radius 0.0325
+            subdivision 32
+          }
+          physics Physics {
+            density -1
+            mass 0.05
+          }
+        }
+      }
+      Solid {
+        translation 0.07 0 0.0085
+        name "front_caster"
+        contactMaterial "caster"
+        children [
+          Shape {
+            appearance PBRAppearance { baseColor 0.6 0.6 0.6 roughness 0.8 metalness 0 }
+            geometry Sphere {
+              radius 0.008
+              subdivision 2
+            }
+          }
+        ]
+        boundingObject Sphere {
+          radius 0.008
+        }
+        physics Physics {
+          density -1
+          mass 0.01
+        }
+      }
+      Solid {
+        translation -0.07 0 0.0085
+        name "rear_caster"
+        contactMaterial "caster"
+        children [
+          Shape {
+            appearance PBRAppearance { baseColor 0.6 0.6 0.6 roughness 0.8 metalness 0 }
+            geometry Sphere {
+              radius 0.008
+              subdivision 2
+            }
+          }
+        ]
+        boundingObject Sphere {
+          radius 0.008
+        }
+        physics Physics {
+          density -1
+          mass 0.01
+        }
+      }
+      TouchSensor {
+        translation 0.095 0 0.04
+        name "front_bumper"
+        type "bumper"
+        children [
+          Shape {
+            appearance PBRAppearance { baseColor 0.85 0.2 0.15 roughness 0.8 metalness 0 }
+            geometry Box {
+              size 0.01 0.14 0.03
+            }
+          }
+        ]
+        boundingObject Box {
+          size 0.01 0.14 0.03
+        }
+      }
+      DistanceSensor {
+        translation 0.1 0 0.07
+        rotation 0 0 1 -1.047197551196598
+        name "tof_0"
+        lookupTable [
+          0 0 0.01
+          3.99 3.99 0.01
+          4 4 0
+        ]
+        type "generic"
+        numberOfRays 1
+      }
+      DistanceSensor {
+        translation 0.1 0 0.07
+        rotation 0 0 1 -0.5235987755982988
+        name "tof_1"
+        lookupTable [
+          0 0 0.01
+          3.99 3.99 0.01
+          4 4 0
+        ]
+        type "generic"
+        numberOfRays 1
+      }
+      DistanceSensor {
+        translation 0.1 0 0.07
+        rotation 0 0 1 0
+        name "tof_2"
+        lookupTable [
+          0 0 0.01
+          3.99 3.99 0.01
+          4 4 0
+        ]
+        type "generic"
+        numberOfRays 1
+      }
+      DistanceSensor {
+        translation 0.1 0 0.07
+        rotation 0 0 1 0.5235987755982988
+        name "tof_3"
+        lookupTable [
+          0 0 0.01
+          3.99 3.99 0.01
+          4 4 0
+        ]
+        type "generic"
+        numberOfRays 1
+      }
+      DistanceSensor {
+        translation 0.1 0 0.07
+        rotation 0 0 1 1.047197551196598
+        name "tof_4"
+        lookupTable [
+          0 0 0.01
+          3.99 3.99 0.01
+          4 4 0
+        ]
+        type "generic"
+        numberOfRays 1
+      }
+      InertialUnit {
+        translation 0 0 0.06
+        name "imu_orientation"
+      }
+      Gyro {
+        translation 0 0 0.06
+        name "imu_gyro"
+      }
+    ]
+    boundingObject Pose {
+      translation -0.005 0 0.06
+      children [
+        Box {
+          size 0.19 0.104 0.08
+        }
+      ]
+    }
+    physics Physics {
+      density -1
+      mass 1
+      centerOfMass [
+        0 0 0.035
+      ]
+    }
+  }
+}
