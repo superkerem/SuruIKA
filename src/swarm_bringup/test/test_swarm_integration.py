@@ -23,7 +23,9 @@ from swarm_sim.world_writer import PROTO_NAME, write_scenario
 ROBOTS = 3
 OUTPUT = Path('/tmp/swarm_integration')
 WALL_CLOCK_LIMIT = 200.0
+DISCOVERY_LIMIT = 60.0
 STOP_DEADLINE = 1.0
+TOPICS_WITHOUT_SUBSCRIBERS = ('/ground_station/station', '/ground_station/markers')
 MIN_CONTROL_RATE = 10.0
 TRAVEL_PHASES = (MissionPhase.NAVIGATING, MissionPhase.REPLANNING)
 
@@ -121,22 +123,29 @@ class SwarmIntegrationTest(unittest.TestCase):
 
     def test_1_every_topic_matches_the_contract(self):
         self.spin_until(lambda: self.all_in(MissionPhase.IDLE), 'nodes ready', 60.0)
-        self.spin_for(2.0)
         contract = load_contract()
         topics = {name: (name, entry) for name, entry in contract['shared_topics'].items()}
         for robot_id in range(1, ROBOTS + 1):
             for name, entry in {**contract['robot_topics'], **contract['internal_topics']}.items():
                 topics[f'/robot_{robot_id}/{name}'] = (name, entry)
+        deadline = time.monotonic() + DISCOVERY_LIMIT
+        while self.unconnected(topics) and time.monotonic() < deadline:
+            self.spin_for(0.2)
+        self.assertEqual(self.unconnected(topics), [])
         for topic, (_, entry) in topics.items():
             with self.subTest(topic=topic):
                 self.check_endpoints(topic, entry)
 
+    def unconnected(self, topics):
+        return [topic for topic in topics if not self.is_connected(topic)]
+
+    def is_connected(self, topic):
+        heard = topic in TOPICS_WITHOUT_SUBSCRIBERS or self.node.count_subscribers(topic) > 0
+        return heard and self.node.count_publishers(topic) > 0
+
     def check_endpoints(self, topic, entry):
         publishers = self.node.get_publishers_info_by_topic(topic)
         subscriptions = self.node.get_subscriptions_info_by_topic(topic)
-        self.assertTrue(publishers, 'no publisher')
-        if topic not in ('/ground_station/station', '/ground_station/markers'):
-            self.assertTrue(subscriptions, 'no subscription')
         for endpoint in [*publishers, *subscriptions]:
             profile = endpoint.qos_profile
             self.assertEqual(endpoint.topic_type, entry['type'])
