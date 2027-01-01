@@ -1,0 +1,5 @@
+<library path="swarm_mission_panel">
+  <class name="swarm_ground_station/MissionPanel" type="swarm_ground_station::MissionPanel" base_class_type="rviz_common::Panel">
+    <description>Mission target, start, emergency stop and reset controls</description>
+  </class>
+</library>

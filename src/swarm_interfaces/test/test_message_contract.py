@@ -11,6 +11,7 @@ from swarm_interfaces.msg import (
     MissionTarget,
     SwarmEvent,
 )
+from swarm_interfaces.srv import StartMission
 
 EXPECTED_FIELDS = {
     ElectionMessage: {
@@ -145,6 +146,17 @@ def test_fields_are_frozen(message_type):
 )
 def test_constant_values_are_frozen(message_type, names):
     assert [getattr(message_type, name) for name in names] == list(range(len(names)))
+
+
+def test_start_service_is_frozen():
+    assert StartMission.Request.get_fields_and_field_types() == {
+        'position': 'geometry_msgs/Point',
+        'algorithm': 'string',
+    }
+    assert StartMission.Response.get_fields_and_field_types() == {
+        'accepted': 'boolean',
+        'message': 'string',
+    }
 
 
 def test_algorithm_names():

@@ -1,0 +1,4 @@
+#!/usr/bin/env python3
+from swarm_ground_station.ground_station_node import main
+
+main()

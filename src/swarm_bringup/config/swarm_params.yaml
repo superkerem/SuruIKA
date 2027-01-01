@@ -112,6 +112,12 @@
       sensor_offset: 0.1
       body_radius: 0.1
       state_timeout: 1.0
+    ground_station:
+      status_rate_hz: 2.0
+      reset_settle_time: 1.0
+      station_tolerance: 0.5
+      marker_rate_hz: 10.0
+      map_rate_hz: 2.0
     local_minimum:
       progress_radius: 0.15
       mark_distance: 0.35

@@ -1,0 +1,98 @@
+Panels:
+  - Class: swarm_ground_station/MissionPanel
+    Name: Görev
+  - Class: rviz_common/Displays
+    Name: Displays
+    Help Height: 0
+    Property Tree Widget:
+      Expanded: ~
+      Splitter Ratio: 0.5
+    Tree Height: 260
+Visualization Manager:
+  Class: ""
+  Global Options:
+    Background Color: 245; 245; 245
+    Fixed Frame: map
+    Frame Rate: 30
+  Displays:
+    - Class: rviz_default_plugins/Map
+      Name: Ortak harita
+      Enabled: true
+      Value: true
+      Alpha: 1
+      Color Scheme: map
+      Draw Behind: true
+      Topic:
+        Value: /ground_station/map
+        Depth: 1
+        Durability Policy: Transient Local
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+      Update Topic:
+        Value: /ground_station/map_updates
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+    - Class: rviz_default_plugins/Grid
+      Name: Izgara
+      Enabled: true
+      Value: true
+      Alpha: 0.35
+      Cell Size: 1
+      Color: 130; 130; 130
+      Plane: XY
+      Plane Cell Count: 20
+      Reference Frame: map
+    - Class: rviz_default_plugins/Path
+      Name: Lider rotası
+      Enabled: true
+      Value: true
+      Alpha: 1
+      Color: 230; 110; 20
+      Line Style: Billboards
+      Line Width: 0.05
+      Topic:
+        Value: /swarm/path
+        Depth: 1
+        Durability Policy: Transient Local
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Robotlar
+      Enabled: true
+      Value: true
+      Topic:
+        Value: /ground_station/markers
+        Depth: 1
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+  Tools:
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/PublishPoint
+      Single click: true
+      Topic:
+        Value: /clicked_point
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+  Views:
+    Current:
+      Class: rviz_default_plugins/TopDownOrtho
+      Name: Current View
+      Angle: 0
+      Scale: 38
+      X: 0
+      Y: 0
+      Target Frame: <Fixed Frame>
+      Value: TopDownOrtho (rviz_default_plugins)
+    Saved: ~
+Window Geometry:
+  Width: 1280
+  Height: 900
+  X: 60
+  Y: 40
+  Hide Left Dock: false
+  Hide Right Dock: true

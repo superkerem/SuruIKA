@@ -82,6 +82,7 @@ class CoordinationNode(SwarmNode):
         self.listen_to('/swarm/leader', self._on_leader)
         self.listen_to('/swarm/election', self._on_election)
         self.listen_to('/swarm/map_updates', self._on_map_update)
+        self.listen_to('/mission/reset', self._on_reset)
         self.create_timer(self.read('T_h'), self._send_heartbeat)
         self.every(self.read('control_rate_hz'), self._tick)
 
@@ -102,6 +103,13 @@ class CoordinationNode(SwarmNode):
             distance_weight=self.read('distance_weight'),
             max_distance=self.read_profiled('arena_size') * math.sqrt(2.0),
         )
+
+    def _on_reset(self, _):
+        self._coordinator.reset()
+        self._obstacles.clear()
+        self._trails.clear()
+        self._has_target = False
+        self._phase = MissionPhase.IDLE
 
     def _on_odometry(self, message):
         self._pose = pose_from_message(message.pose.pose)

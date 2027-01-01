@@ -49,6 +49,11 @@ class LeaderElection:
     def forget_leader(self):
         self.leader_id = 0
 
+    def reset(self):
+        self.forget_leader()
+        self.cancel()
+        self._excluded.clear()
+
     def cancel(self):
         self.phase = ElectionPhase.SETTLED
 

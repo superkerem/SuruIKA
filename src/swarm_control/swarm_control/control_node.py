@@ -35,24 +35,17 @@ class ControlNode(SwarmNode):
         self._indexer = GridIndexer(self.read('grid_resolution'))
         self._obstacles = ObstacleField(self._indexer.resolution, 0.0)
         self._awareness = self.read('apf_d0_obstacle') + self.read('motion.body_radius')
-        self._progress = ProgressMonitor(self.read('local_minimum.progress_radius'))
+        self._progress_radius = self.read('local_minimum.progress_radius')
         self._mark_distance = self.read('local_minimum.mark_distance')
         self._mark_half_width = self.read('local_minimum.mark_half_width')
         self._state_timeout = self.read('motion.state_timeout')
         self._log_odds = self._read_occupied_log_odds()
         self._leadership = LeadershipTracker()
-        self._phase = MissionPhase.IDLE
         self._phase_time = self._pose_time = -math.inf
         self._pose = None
-        self._path = ()
-        self._formation_target = None
-        self._formation_lag = 0.0
-        self._formation_order = []
-        self._approach_target = None
         self._readings = ()
         self._stop_requested = False
-        self._stall_time = 0.0
-        self._stuck_reported = False
+        self._reset()
         self._peers = PeerPoses(self)
 
         self._command_publisher = self.publish_to('cmd_vel')
@@ -68,8 +61,22 @@ class ControlNode(SwarmNode):
         self.listen_to('/swarm/path', self._on_path)
         self.listen_to('/swarm/leader', self._on_leader)
         self.listen_to('/mission/stop', self._on_stop)
+        self.listen_to('/mission/reset', self._reset)
         self.listen_to('/swarm/map_updates', self._on_map_update)
         self.every(self.read('control_rate_hz'), self._tick)
+
+    def _reset(self, _=None):
+        self._progress = ProgressMonitor(self._progress_radius)
+        self._leadership.clear()
+        self._obstacles.clear()
+        self._phase = MissionPhase.IDLE
+        self._path = ()
+        self._formation_target = None
+        self._formation_lag = 0.0
+        self._formation_order = []
+        self._approach_target = None
+        self._stall_time = 0.0
+        self._stuck_reported = False
 
     def _read_gains(self):
         names = ['heading_gain', 'follow_linear_gain', 'follow_angular_gain', 'position_tolerance']
