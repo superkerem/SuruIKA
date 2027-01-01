@@ -9,6 +9,18 @@
       distance: 1.0
       angle_deg: 35.0
       column_corridor_width: 1.2
+      column_release_width: 1.4
+      column_hold_time: 2.0
+      adaptive_corridor_width: false
+      corridor_margin: 0.2
+      trail_spacing: 0.1
+      trail_lookahead: 0.6
+      trail_view_distance: 1.5
+      idle_distance: 0.3
+      path_clearance: 0.2
+      yield_distance: 1.0
+      yield_angle_deg: 60.0
+      passing_offset: 0.4
     gs_heartbeat_timeout: 5.0
     control_rate_hz: 20.0
     ekf_rate_hz: 20.0
@@ -31,3 +43,76 @@
     arena_size_sim: 20.0
     arena_size_field: 6.0
     run_timeout: 300.0
+    election_claim_timeout: 1.5
+    battery_low_threshold: 0.2
+    imu_rate_hz: 20.0
+    planning_rate_hz: 10.0
+    mission_rate_hz: 20.0
+    replan_retry_period: 1.0
+    relaxed_inflation_radius: 0.15
+    planner_algorithm: ""
+    ekf:
+      linear_acceleration_std: 1.0
+      angular_acceleration_std: 4.0
+      encoder_linear_std: 0.02
+      encoder_angular_std: 0.05
+      imu_angular_std: 0.01
+      initial_position_std: 0.01
+      initial_yaw_std: 0.01
+    map:
+      hit_probability: 0.8
+      miss_probability: 0.45
+      occupied_probability: 0.85
+      min_probability: 0.05
+      max_probability: 0.97
+      max_range: 3.0
+      peer_mask_radius: 0.25
+    station:
+      normal_deg: 180.0
+      width_sim: 4.0
+      width_field: 1.5
+      slot_spacing: 0.35
+      occupied_ratio: 0.75
+      standoff_distance: 0.5
+      sight_clearance: 0.15
+      contact_distance: 0.3
+      mask_distance: 0.15
+    tracking:
+      turn_in_place_angle_deg: 60.0
+      heading_gain: 2.0
+      follow_linear_gain: 2.5
+      follow_angular_gain: 2.0
+      position_tolerance: 0.05
+    apf:
+      obstacle_gain: 0.003
+      robot_gain: 0.06
+      linear_coupling: 0.5
+      angular_coupling: 2.0
+      minimum_distance: 0.1
+      passing_bias: 3.0
+      priority_scale: 0.3
+    motion:
+      leader_speed_ratio: 0.7
+      lag_tolerance: 0.3
+      lag_limit: 1.0
+      lag_speed_ratio: 0.3
+      peer_brake_distance: 0.3
+      peer_slow_distance: 0.6
+      peer_slow_ratio: 0.5
+      peer_brake_angle_deg: 60.0
+      approach_peer_clearance: 0.2
+      recovery_stall_time: 3.0
+      recovery_clearance: 0.3
+      max_reverse_speed: 0.1
+      max_angular_speed: 2.0
+      approach_cruise_speed: 0.25
+      approach_slow_distance: 0.5
+      approach_range_scale: 0.5
+      approach_lookahead: 0.3
+      sensor_offset: 0.1
+      body_radius: 0.1
+      state_timeout: 1.0
+    local_minimum:
+      progress_radius: 0.15
+      mark_distance: 0.35
+      mark_half_width: 0.2

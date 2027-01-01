@@ -25,10 +25,19 @@ EXPECTED_SHARED_QOS = {
     '/swarm/events': ('reliable', 'volatile'),
 }
 EXPECTED_ROBOT_TOPICS = {'cmd_vel', 'odom', 'scan', 'imu', 'wheel/odom', 'contact', 'battery'}
+EXPECTED_INTERNAL_TOPICS = {
+    'mission_state',
+    'formation_target',
+    'formation_lag',
+    'approach_target',
+    'planning_active',
+    'stall_time',
+}
 
 ALL_TOPICS = {
     **CONTRACT['shared_topics'],
     **{f'/robot_1/{name}': spec for name, spec in CONTRACT['robot_topics'].items()},
+    **{f'/robot_1/{name}': spec for name, spec in CONTRACT['internal_topics'].items()},
 }
 LATCHED_TOPICS = [
     name for name, spec in ALL_TOPICS.items() if spec['durability'] == 'transient_local'
@@ -82,6 +91,11 @@ def test_robot_topics_are_best_effort():
     assert set(CONTRACT['robot_topics']) == EXPECTED_ROBOT_TOPICS
     assert {spec['reliability'] for spec in CONTRACT['robot_topics'].values()} == {'best_effort'}
     assert {spec['durability'] for spec in CONTRACT['robot_topics'].values()} == {'volatile'}
+
+
+def test_internal_topics_are_reliable():
+    assert set(CONTRACT['internal_topics']) == EXPECTED_INTERNAL_TOPICS
+    assert {spec['reliability'] for spec in CONTRACT['internal_topics'].values()} == {'reliable'}
 
 
 @pytest.mark.parametrize('name', ALL_TOPICS)

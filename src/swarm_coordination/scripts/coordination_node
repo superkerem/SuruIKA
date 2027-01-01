@@ -1,0 +1,4 @@
+#!/usr/bin/env python3
+from swarm_coordination.coordination_node import main
+
+main()

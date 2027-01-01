@@ -2,8 +2,7 @@ SWARM_PROFILE="${1:-sim}"
 SWARM_WS="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)"
 
 case "$SWARM_PROFILE" in
-  sim) export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST ;;
-  field) export ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET ;;
+  sim | field) export ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET ;;
   *)
     echo "usage: source scripts/env.sh [sim|field]" >&2
     return 1

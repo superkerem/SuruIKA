@@ -1,0 +1,4 @@
+#!/usr/bin/env python3
+from swarm_mission.demo_operator_node import main
+
+main()

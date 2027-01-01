@@ -78,12 +78,24 @@ def load_through_node(profile_file):
     return values
 
 
-def test_file_holds_exactly_the_specified_values():
-    assert load_file('swarm_params.yaml') == SPECIFIED_VALUES
+def test_specified_values_are_unchanged():
+    values = load_file('swarm_params.yaml')
+    assert {name: values[name] for name in SPECIFIED_VALUES} == SPECIFIED_VALUES
 
 
 def test_every_numeric_parameter_is_a_double():
-    assert {type(value) for value in load_file('swarm_params.yaml').values()} == {float}
+    values = load_file('swarm_params.yaml').values()
+    assert {type(value) for value in values} == {float, bool, str}
+
+
+def test_final_approach_fits_into_timeout():
+    values = load_file('swarm_params.yaml')
+    slow = values['motion.approach_slow_distance']
+    for profile in ('sim', 'field'):
+        cruise = values[f'approach_distance_{profile}'] - slow
+        duration = cruise / values['motion.approach_cruise_speed']
+        duration += slow / values['final_approach_speed']
+        assert duration < values['final_approach_timeout']
 
 
 @pytest.mark.parametrize(

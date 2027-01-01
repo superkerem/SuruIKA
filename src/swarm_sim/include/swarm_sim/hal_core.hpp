@@ -48,6 +48,16 @@ private:
   std::optional<Sample> previous_;
 };
 
+class MeanFilter {
+public:
+  void add(double value);
+  double takeMean();
+
+private:
+  double sum_{};
+  int count_{};
+};
+
 class CommandWatchdog {
 public:
   explicit CommandWatchdog(double timeout);

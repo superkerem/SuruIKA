@@ -83,7 +83,7 @@ void SwarmRobotDriver::initializeDevices() {
   inertial_unit_ = requireDevice("imu_orientation");
   gyro_ = requireDevice("imu_gyro");
   wb_inertial_unit_enable(inertial_unit_, sensor_step);
-  wb_gyro_enable(gyro_, sensor_step);
+  wb_gyro_enable(gyro_, basic_step);
 
   bumper_ = requireDevice("front_bumper");
   wb_touch_sensor_enable(bumper_, basic_step);
@@ -115,13 +115,16 @@ void SwarmRobotDriver::step() {
   const rclcpp::Time stamp(static_cast<int64_t>(std::llround(time * 1e9)), RCL_ROS_TIME);
 
   applyCommand(time);
+  const double *rates = wb_gyro_get_values(gyro_);
+  for (std::size_t axis = 0; axis < angular_rates_.size(); ++axis)
+    angular_rates_[axis].add(rates[axis]);
   contact_seen_ = contact_seen_ || wb_touch_sensor_get_value(bumper_) > 0.0;
 
   if (time + kTimeTolerance >= next_sensor_time_) {
     if (next_sensor_time_ > 0.0) {
+      publishImu(stamp);
       publishOdometry(stamp, time);
       publishScan(stamp);
-      publishImu(stamp);
       publishContact();
     }
     next_sensor_time_ = (std::floor((time + kTimeTolerance) / sensor_period_) + 1.0) * sensor_period_;
@@ -180,7 +183,6 @@ void SwarmRobotDriver::publishScan(const rclcpp::Time &stamp) {
 
 void SwarmRobotDriver::publishImu(const rclcpp::Time &stamp) {
   const double *quaternion = wb_inertial_unit_get_quaternion(inertial_unit_);
-  const double *rates = wb_gyro_get_values(gyro_);
   sensor_msgs::msg::Imu message;
   message.header.stamp = stamp;
   message.header.frame_id = frame_prefix_ + "imu";
@@ -188,9 +190,9 @@ void SwarmRobotDriver::publishImu(const rclcpp::Time &stamp) {
   message.orientation.y = quaternion[1];
   message.orientation.z = quaternion[2];
   message.orientation.w = quaternion[3];
-  message.angular_velocity.x = rates[0];
-  message.angular_velocity.y = rates[1];
-  message.angular_velocity.z = rates[2];
+  message.angular_velocity.x = angular_rates_[0].takeMean();
+  message.angular_velocity.y = angular_rates_[1].takeMean();
+  message.angular_velocity.z = angular_rates_[2].takeMean();
   message.linear_acceleration_covariance[0] = -1.0;
   imu_publisher_->publish(message);
 }

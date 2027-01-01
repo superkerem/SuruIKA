@@ -62,6 +62,20 @@ const OdometryState &WheelOdometry::update(double left_position, double right_po
   return state_;
 }
 
+void MeanFilter::add(double value) {
+  if (!std::isfinite(value))
+    return;
+  sum_ += value;
+  ++count_;
+}
+
+double MeanFilter::takeMean() {
+  const double mean = count_ > 0 ? sum_ / count_ : 0.0;
+  sum_ = 0.0;
+  count_ = 0;
+  return mean;
+}
+
 CommandWatchdog::CommandWatchdog(double timeout) : timeout_(timeout) {
 }
 
