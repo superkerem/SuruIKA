@@ -22,21 +22,21 @@ MOVING_PHASES = frozenset(MissionPhase) - {MissionPhase.COMPLETED, MissionPhase.
 class PerceptionNode(SwarmNode):
     def __init__(self):
         super().__init__('perception_node')
-        initial = Pose2D(self.read('initial_x'), self.read('initial_y'), self.read('initial_yaw'))
-        noise = EkfNoise(**self.read_group('ekf', [f.name for f in fields(EkfNoise)]))
-        settings = MapSettings(**self.read_group('map', [f.name for f in fields(MapSettings)]))
+        self._initial_pose = Pose2D(
+            self.read('initial_x'), self.read('initial_y'), self.read('initial_yaw')
+        )
+        self._noise = EkfNoise(**self.read_group('ekf', [f.name for f in fields(EkfNoise)]))
+        self._map_settings = MapSettings(
+            **self.read_group('map', [f.name for f in fields(MapSettings)])
+        )
+        self._arena_size = self.read_profiled('arena_size')
         self._resolution = self.read('grid_resolution')
         self._sensor_offset = self.read('motion.sensor_offset')
         self._peer_timeout = self.read('T_d')
         self._ekf_period = 1.0 / self.read('ekf_rate_hz')
         self._imu_rate_hz = self.read('imu_rate_hz')
         self._map_period = 1.0 / self.read('map_rate_hz')
-        self._ekf = DifferentialDriveEkf(initial, noise)
-        self._map = LogOddsMap(self._resolution, self.read_profiled('arena_size'), settings)
-        self._imu_samples = []
-        self._wheel_pose = None
-        self._filter_time = None
-        self._map_time = None
+        self._reset()
         self._peers = PeerPoses(self)
 
         self._odometry_publisher = self.publish_to('odom')
@@ -45,6 +45,15 @@ class PerceptionNode(SwarmNode):
         self.listen_to('wheel/odom', self._on_wheel_odometry)
         self.listen_to('scan', self._on_scan)
         self.listen_to('/swarm/map_updates', self._on_map_update)
+        self.listen_to('/mission/reset', self._reset)
+
+    def _reset(self, _=None):
+        self._ekf = DifferentialDriveEkf(self._initial_pose, self._noise)
+        self._map = LogOddsMap(self._resolution, self._arena_size, self._map_settings)
+        self._imu_samples = []
+        self._wheel_pose = None
+        self._filter_time = None
+        self._map_time = None
 
     def _on_imu(self, message):
         self._imu_samples.append(

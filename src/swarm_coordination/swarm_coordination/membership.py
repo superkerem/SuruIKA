@@ -33,6 +33,10 @@ class MembershipTable:
         self._members = {}
         self._last_seen = {}
 
+    def clear(self):
+        self._members.clear()
+        self._last_seen.clear()
+
     def update(self, member, now):
         self._members[member.robot_id] = member
         self._last_seen[member.robot_id] = now

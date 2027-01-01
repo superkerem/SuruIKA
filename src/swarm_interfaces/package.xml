@@ -2,7 +2,7 @@
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>swarm_interfaces</name>
-  <version>0.2.0</version>
+  <version>0.4.0</version>
   <description>Message definitions and topic QoS contract of the decentralized multi-robot system</description>
   <maintainer email="kerem@todo.todo">kerem</maintainer>
   <license>Apache-2.0</license>
@@ -17,6 +17,7 @@
   <exec_depend>nav_msgs</exec_depend>
   <exec_depend>rosidl_default_runtime</exec_depend>
   <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>visualization_msgs</exec_depend>
 
   <test_depend>ament_cmake_pytest</test_depend>
   <test_depend>python3-yaml</test_depend>

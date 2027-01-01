@@ -19,13 +19,11 @@ from swarm_mission.station import Station
 class MissionNode(SwarmNode):
     def __init__(self):
         super().__init__('mission_node')
-        self._machine = MissionStateMachine(
-            MissionLimits(
-                ground_silence=self.read('gs_heartbeat_timeout'),
-                battery_low=self.read('battery_low_threshold'),
-                stall_time=self.read('disable_stuck_timeout'),
-                approach_timeout=self.read('final_approach_timeout'),
-            )
+        self._limits = MissionLimits(
+            ground_silence=self.read('gs_heartbeat_timeout'),
+            battery_low=self.read('battery_low_threshold'),
+            stall_time=self.read('disable_stuck_timeout'),
+            approach_timeout=self.read('final_approach_timeout'),
         )
         self._obstacles = ObstacleField(
             self.read('grid_resolution'), self.read('station.sight_clearance')
@@ -39,18 +37,13 @@ class MissionNode(SwarmNode):
             'occupied_ratio': self.read('station.occupied_ratio'),
         }
         self._leadership = LeadershipTracker()
-        self._station = None
-        self._slot = None
-        self._mission = None
         self._pose = None
         self._battery = 1.0
-        self._stall_time = 0.0
         self._contact = False
         self._stop_requested = False
-        self._planning_active = False
         self._ground_time = None
-        self._peers = {}
-        self._contacts = {}
+        self._followed_peers = set()
+        self._reset()
 
         self._state_publisher = self.publish_to('mission_state')
         self._approach_publisher = self.publish_to('approach_target')
@@ -62,12 +55,25 @@ class MissionNode(SwarmNode):
         self.listen_to('planning_active', self._on_planning_active)
         self.listen_to('/mission/target', self._on_target)
         self.listen_to('/mission/stop', self._on_stop)
+        self.listen_to('/mission/reset', self._reset)
         self.listen_to('/ground_station/heartbeat', self._on_ground_heartbeat)
         self.listen_to('/swarm/leader', self._on_leader)
         self.listen_to('/swarm/events', self._on_event)
         self.listen_to('/swarm/heartbeat', self._on_heartbeat)
         self.listen_to('/swarm/map_updates', self._on_map_update)
         self.every(self.read('mission_rate_hz'), self._tick)
+
+    def _reset(self, _=None):
+        self._machine = MissionStateMachine(self._limits)
+        self._leadership.clear()
+        self._obstacles.clear()
+        self._station = None
+        self._slot = None
+        self._mission = None
+        self._stall_time = 0.0
+        self._planning_active = False
+        self._peers = {}
+        self._contacts = {}
 
     def _on_odometry(self, message):
         self._pose = pose_from_message(message.pose.pose)
@@ -109,7 +115,8 @@ class MissionNode(SwarmNode):
     def _on_heartbeat(self, message):
         phase = MissionPhase(message.state.value)
         if message.robot_id != self.robot_id:
-            if message.robot_id not in self._peers:
+            if message.robot_id not in self._followed_peers:
+                self._followed_peers.add(message.robot_id)
                 self._follow_approach_of(message.robot_id)
             self._peers[message.robot_id] = (pose_from_message(message.pose).point, phase)
         if message.robot_id == self._leadership.leader_id and phase in FINISHED_PHASES:

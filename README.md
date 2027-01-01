@@ -25,7 +25,7 @@ colcon test-result --all --verbose
 | 1 | Git/CI, `swarm_interfaces`, `swarm_bringup` parametreleri | Tamamlandı |
 | 2 | `swarm_sim` ve tek robot testi | Tamamlandı |
 | 3 | Çekirdek algoritmalar ve 5 düğüm | Tamamlandı |
-| 4 | `swarm_ground_station`, çoklu robot, `launch_testing` | Bekliyor |
+| 4 | `swarm_ground_station`, çoklu robot, `launch_testing` | Tamamlandı |
 | 5 | `swarm_experiments`, `swarm_analysis`, `swarm_firmware` | Bekliyor |
 
 ## Tam görev
@@ -34,14 +34,41 @@ colcon test-result --all --verbose
 ros2 launch swarm_bringup swarm.launch.py robots:=3 density:=0.1 seed:=1
 ```
 
-Webots'u, sürücüleri ve her robot için 5 düğümü başlatır. `demo_operator_node` yer istasyonunun yerine geçer: yaşam sinyali yayımlar ve bütün robotlar hazır olunca hedefi gönderir. Aşama 4'te gerçek yer istasyonuyla değişecektir. `autostart:=false` ile kapatılır. Diğer argümanlar aşağıdaki tabloyla aynıdır.
+Webots'u, sürücüleri, her robot için 5 düğümü, yer istasyonunu ve RViz2'yi açar. Görev, paneldeki **Başlat** düğmesiyle başlar.
 
-Acil durdurma ve devam:
+| Panel | İşi |
+|---|---|
+| Hedef `x`, `y` | Elle yazılır veya üstteki **Publish Point** aracıyla haritadan seçilir. **Panoyu hedefle** varış panosuna döner |
+| Algoritma | A* veya D* Lite |
+| Başlat | Bütün robotlar hazırsa görevi başlatır |
+| ACİL DURDUR / DEVAM ET | Robotları durdurur, ikinci basışta devam ettirir |
+| Sıfırla | Robotları durdurur, haritayı ve görevi siler, Webots'ta robotları başlangıç yerlerine alır |
+
+Varış onayı panoya tamponla değerek verilir. Panonun olmadığı bir hedefte robotlar oraya gider ama görevi tamamlayamaz; panel bunu uyarır. Gerçek robotlarda **Sıfırla** düğmesine basmadan önce robotlar elle başlangıç yerlerine konmalıdır.
+
+| Argüman | Varsayılan | Anlamı |
+|---|---|---|
+| `rviz` | `true` | Harita ve görev paneli |
+| `autostart` | `false` | Panele basmadan, robotlar hazır olunca başlatır |
+| `ground_station` | `true` | Yer istasyonu düğümleri |
+| `webots` | `true` | `false` ise Webots ve sürücüler açılmaz |
+
+Diğer argümanlar aşağıdaki simülasyon tablosuyla aynıdır. Ekransız tam koşu:
 
 ```bash
-ros2 topic pub --once --qos-durability transient_local --qos-reliability reliable /mission/stop std_msgs/msg/Bool "{data: true}"
-ros2 topic pub --once --qos-durability transient_local --qos-reliability reliable /mission/stop std_msgs/msg/Bool "{data: false}"
+ros2 launch swarm_bringup swarm.launch.py robots:=5 gui:=false rviz:=false autostart:=true
 ```
+
+Panelin kullandığı servisler terminalden de çağrılabilir:
+
+```bash
+ros2 service call /ground_station/stop std_srvs/srv/SetBool "{data: true}"
+ros2 service call /ground_station/stop std_srvs/srv/SetBool "{data: false}"
+ros2 service call /ground_station/reset std_srvs/srv/Trigger
+ros2 service call /ground_station/start swarm_interfaces/srv/StartMission "{position: {x: 8.95, y: 0.0}, algorithm: astar}"
+```
+
+Webots gerektirmeyen tümleştirme testi `colcon test` ve CI içinde çalışır. `test/kinematic_world.py` robotların sürücü katmanını taklit eder; 3 robotla konu ve QoS eşleşmesi, başlatma, acil durdurma, tamamlama ve sıfırlama denetlenir.
 
 Üç robotla acil durdurma, yer istasyonu kesintisi ve varış testi (Webots gerekir):
 
@@ -66,6 +93,7 @@ python3 -m pytest $(ls src/swarm_{common,perception,coordination,planning,missio
 | `swarm_planning` | `planning_grid.py`, `astar.py`, `dstar_lite.py`, `route_manager.py` | `planning_node` |
 | `swarm_mission` | `state_machine.py`, `station.py` | `mission_node` |
 | `swarm_control` | `tracking.py`, `potential_field.py`, `progress.py`, `controller.py` | `control_node` |
+| `swarm_ground_station` | `mission_desk.py`, `scene.py`; RViz2 paneli `mission_panel.cpp` | `ground_station_node`, `display_node` |
 
 ## Yalnızca simülasyon
 
@@ -130,6 +158,10 @@ Konu adı, mesaj tipi ve QoS tanımlarının tek kaynağı `src/swarm_interfaces
 | `/mission/stop` | `std_msgs/Bool` | `RELIABLE`, `TRANSIENT_LOCAL` |
 | `/mission/status` | `swarm_interfaces/MissionStatus` | `RELIABLE` |
 | `/ground_station/heartbeat` | `std_msgs/Header` | `BEST_EFFORT` |
+| `/mission/reset` | `std_msgs/Empty` | `RELIABLE` |
+| `/ground_station/station` | `geometry_msgs/PointStamped` | `RELIABLE`, `TRANSIENT_LOCAL` |
+| `/ground_station/map` | `nav_msgs/OccupancyGrid` | `RELIABLE`, `TRANSIENT_LOCAL` |
+| `/ground_station/markers` | `visualization_msgs/MarkerArray` | `RELIABLE` |
 | `/swarm/heartbeat` | `swarm_interfaces/Heartbeat` | `BEST_EFFORT` |
 | `/swarm/leader` | `swarm_interfaces/LeaderAnnouncement` | `RELIABLE`, `TRANSIENT_LOCAL` |
 | `/swarm/election` | `swarm_interfaces/ElectionMessage` | `RELIABLE` |

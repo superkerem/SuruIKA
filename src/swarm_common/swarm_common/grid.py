@@ -57,6 +57,10 @@ class ObstacleField:
         self._occupied = set()
         self._blocked = set()
 
+    def clear(self):
+        self._occupied.clear()
+        self._blocked.clear()
+
     def add(self, cells):
         for cell in cells:
             if cell in self._occupied:

@@ -9,6 +9,11 @@ shared_topics:
     reliability: reliable
     durability: transient_local
     depth: 1
+  /mission/reset:
+    type: std_msgs/msg/Empty
+    reliability: reliable
+    durability: volatile
+    depth: 1
   /mission/status:
     type: swarm_interfaces/msg/MissionStatus
     reliability: reliable
@@ -19,6 +24,21 @@ shared_topics:
     reliability: best_effort
     durability: volatile
     depth: 5
+  /ground_station/station:
+    type: geometry_msgs/msg/PointStamped
+    reliability: reliable
+    durability: transient_local
+    depth: 1
+  /ground_station/map:
+    type: nav_msgs/msg/OccupancyGrid
+    reliability: reliable
+    durability: transient_local
+    depth: 1
+  /ground_station/markers:
+    type: visualization_msgs/msg/MarkerArray
+    reliability: reliable
+    durability: volatile
+    depth: 1
   /swarm/heartbeat:
     type: swarm_interfaces/msg/Heartbeat
     reliability: best_effort

@@ -15,16 +15,15 @@ PLANNING_PHASES = frozenset({MissionPhase.NAVIGATING, MissionPhase.REPLANNING})
 class PlanningNode(SwarmNode):
     def __init__(self):
         super().__init__('planning_node')
-        self._routes = RouteManager(
-            PlanningSettings(
-                arena_size=self.read_profiled('arena_size'),
-                grid_resolution=self.read('grid_resolution'),
-                inflation_radius=self.read('inflation_radius'),
-                relaxed_inflation_radius=self.read('relaxed_inflation_radius'),
-                path_deviation_threshold=self.read('path_deviation_threshold'),
-                retry_period=self.read('replan_retry_period'),
-            )
+        self._settings = PlanningSettings(
+            arena_size=self.read_profiled('arena_size'),
+            grid_resolution=self.read('grid_resolution'),
+            inflation_radius=self.read('inflation_radius'),
+            relaxed_inflation_radius=self.read('relaxed_inflation_radius'),
+            path_deviation_threshold=self.read('path_deviation_threshold'),
+            retry_period=self.read('replan_retry_period'),
         )
+        self._routes = RouteManager(self._settings)
         self._forced_algorithm = self.read('planner_algorithm', Parameter.Type.STRING)
         self._station_normal = math.radians(self.read('station.normal_deg'))
         self._standoff = self.read('station.standoff_distance')
@@ -41,7 +40,14 @@ class PlanningNode(SwarmNode):
         self.listen_to('/swarm/leader', self._on_leader)
         self.listen_to('/swarm/map_updates', self._on_map_update)
         self.listen_to('/swarm/events', self._on_event)
+        self.listen_to('/mission/reset', self._on_reset)
         self.every(self.read('planning_rate_hz'), self._tick)
+
+    def _on_reset(self, _):
+        self._routes = RouteManager(self._settings)
+        self._leadership.clear()
+        self._phase = MissionPhase.IDLE
+        self._publish_path(())
 
     def _on_odometry(self, message):
         self._position = pose_from_message(message.pose.pose).point

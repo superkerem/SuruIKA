@@ -139,6 +139,9 @@ class PeerPoses:
     def all(self):
         return dict(self._poses)
 
+    def phases(self):
+        return dict(self._phases)
+
     def moving(self, phases, timeout):
         now = self._node.now()
         return [

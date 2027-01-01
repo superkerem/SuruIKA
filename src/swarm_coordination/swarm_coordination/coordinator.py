@@ -64,6 +64,14 @@ class SwarmCoordinator:
     def is_leader(self):
         return self.election.is_leader
 
+    def reset(self):
+        self.election.reset()
+        self.members.clear()
+        self.view = LeadershipView()
+        self._selector.reset()
+        self._vacancy_since = None
+        self._target = None
+
     def set_target(self, target):
         self._target = target
 

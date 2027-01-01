@@ -40,7 +40,8 @@ def generate_test_description():
             'seed': str(SEED),
             'output': str(OUTPUT),
             'gui': 'false',
-            'autostart': 'false',
+            'rviz': 'false',
+            'ground_station': 'false',
         }.items(),
     )
     return LaunchDescription([swarm, launch_testing.actions.ReadyToTest()])
