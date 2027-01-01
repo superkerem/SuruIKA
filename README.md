@@ -2,21 +2,81 @@
 
 Ankara Üniversitesi Bilgisayar Mühendisliği bitirme projesi. ROS 2 Jazzy, Webots R2025a, Ubuntu 24.04 (WSL2).
 
-## Kurulum ve doğrulama
+Robotlar merkezi bir bilgisayar olmadan aralarında lider seçer, gördükleri engelleri ortak haritada birleştirir ve formasyon halinde hedefe gider. Görev RViz2 içindeki panelden yönetilir.
 
-Depo kökü `~/ros2_ws` dizinidir. `src/webots_ros2`, `build/`, `install/` ve `log/` depoya girmez.
+## Sıfırdan kurulum
+
+### 1. Gerekli programlar
+
+| Program | Not |
+|---|---|
+| Windows 10/11 üzerinde WSL2 ve Ubuntu 24.04 | PowerShell'de `wsl --install -d Ubuntu-24.04`. Doğrudan Ubuntu 24.04 de olur |
+| [Webots R2025a](https://github.com/cyberbotics/webots/releases/tag/R2025a) | WSL kullanılıyorsa **Windows'a** kurulur. Başka sürüm kullanmayın |
+| [ROS 2 Jazzy](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html) | Ubuntu içine kurulur: `ros-jazzy-desktop` ve `ros-dev-tools` |
+
+Bundan sonraki bütün komutlar Ubuntu terminalinde çalıştırılır.
+
+### 2. Projeyi indirme
+
+```bash
+sudo apt update
+sudo apt install -y git python3-dev
+git clone https://github.com/superkerem/SuruIKA.git ~/ros2_ws
+cd ~/ros2_ws
+git clone --recurse-submodules --branch 2025.0.1 https://github.com/cyberbotics/webots_ros2.git src/webots_ros2
+```
+
+### 3. Bağımlılıklar ve derleme
+
+```bash
+source scripts/env.sh sim
+sudo rosdep init
+rosdep update
+rosdep install --from-paths src/swarm_* src/webots_ros2/webots_ros2_{msgs,importer,driver} --ignore-src -y
+colcon build --packages-select webots_ros2_msgs webots_ros2_importer webots_ros2_driver
+source scripts/env.sh sim
+colcon build --symlink-install --packages-select-regex 'swarm_.*'
+```
+
+`sudo rosdep init` daha önce çalıştırıldıysa hata verir, bu hata önemsizdir.
+
+### 4. Çalıştırma
 
 ```bash
 cd ~/ros2_ws
 source scripts/env.sh sim
-rosdep install --from-paths src/swarm_* --ignore-src --skip-keys webots_ros2_driver -y
+ros2 launch swarm_bringup swarm.launch.py robots:=3
+```
+
+Webots ve RViz2 açılır. RViz2'nin solundaki **Görev** panelinde durum `Hazır` olunca **Başlat** düğmesine basın. Kapatmak için terminalde `Ctrl+C` yeterlidir. Önce 3 robotla deneyin; 7 ve 10 robot bilgisayarı epey zorlar.
+
+Her yeni terminalde önce `source scripts/env.sh sim` çalıştırılmalıdır.
+
+### Sorun çıkarsa
+
+| Belirti | Çözüm |
+|---|---|
+| `Webots R2025a bulunamadi` | Webots başka klasördeyse: `export WEBOTS_HOME="/mnt/c/.../Webots"`, ardından `source scripts/env.sh sim` |
+| Webots açılıyor, robotlar bağlanmıyor | Windows güvenlik duvarı Webots için izin isterse onaylayın ve yeniden başlatın |
+| `Package 'swarm_bringup' not found` | Derleme bitmemiş veya `source scripts/env.sh sim` çalıştırılmamış |
+| Robotlar başkasının robotlarına karışıyor | Aynı ağda iki kişi çalışıyorsa her biri farklı numara seçsin: `export SWARM_DOMAIN_ID=38`, ardından `source scripts/env.sh sim` |
+| Robotlar çok yavaş veya takılıyor | `robots:=3` ile deneyin, diğer programları kapatın |
+
+## Güncelleme ve testler
+
+```bash
+cd ~/ros2_ws
+git pull
+source scripts/env.sh sim
 colcon build --symlink-install --packages-select-regex 'swarm_.*'
 source scripts/env.sh sim
 colcon test --packages-select-regex 'swarm_.*' --return-code-on-test-failure
-colcon test-result --all --verbose
+colcon test-result --all
 ```
 
-`scripts/env.sh` ROS 2 ortamını yükler ve `ROS_DOMAIN_ID=37` ayarlar. Aynı ağda iki kişi çalışıyorsa her biri önce `export SWARM_DOMAIN_ID=<n>` ile farklı bir alan seçmelidir. Keşif aralığı `SUBNET` olmalıdır: `LOCALHOST` kipinde yaklaşık 33 süreçten sonrası birbirini bulamaz ve 7 robotluk görev başlamaz.
+Testler birkaç dakika sürer, son satırda `0 errors, 0 failures` yazmalıdır. `src/webots_ros2`, `build/`, `install/` ve `log/` depoya girmez.
+
+`scripts/env.sh` ROS 2 ortamını yükler, Webots R2025a'yı bulur ve `ROS_DOMAIN_ID=37` ayarlar. Keşif aralığı `SUBNET` olmalıdır: `LOCALHOST` kipinde yaklaşık 33 süreçten sonrası birbirini bulamaz ve 7 robotluk görev başlamaz.
 
 ## Aşamalar
 
@@ -228,4 +288,5 @@ Alan anlamları:
 | Konu | Sorun | Aşama |
 |---|---|---|
 | Yoğun engel | `rho = 0.30` dünyalarında robotlar dar geçitlerde birbirini kilitleyebiliyor | 5 öncesi |
+| Kalabalık sürü | 10 robotla bazı robotlar başlangıçta sıkışıp pasif olabiliyor, kalanlar görevi bitiriyor | 5 öncesi |
 | Hızlı kipte eşzamanlama | `mode:=fast` simülasyonu düğümleri beklemez; düğümler geç kalırsa sonuçlar bilgisayar hızına bağlı olur | 5 |
