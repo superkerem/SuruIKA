@@ -9,14 +9,14 @@ Depo kökü `~/ros2_ws` dizinidir. `src/webots_ros2`, `build/`, `install/` ve `l
 ```bash
 cd ~/ros2_ws
 source scripts/env.sh sim
-rosdep install --from-paths src/swarm_interfaces src/swarm_bringup src/swarm_sim --ignore-src --skip-keys webots_ros2_driver -y
-colcon build --symlink-install --packages-select swarm_interfaces swarm_sim swarm_bringup
+rosdep install --from-paths src/swarm_* --ignore-src --skip-keys webots_ros2_driver -y
+colcon build --symlink-install --packages-select-regex 'swarm_.*'
 source scripts/env.sh sim
-colcon test --packages-select swarm_interfaces swarm_sim swarm_bringup --return-code-on-test-failure
+colcon test --packages-select-regex 'swarm_.*' --return-code-on-test-failure
 colcon test-result --all --verbose
 ```
 
-`scripts/env.sh` ROS 2 ortamını yükler, `ROS_DOMAIN_ID=37` ayarlar ve keşif alanını sınırlar: `sim` yalnızca bu makine, `field` yerel ağ. Farklı bir alan için önce `export SWARM_DOMAIN_ID=<n>` verin.
+`scripts/env.sh` ROS 2 ortamını yükler ve `ROS_DOMAIN_ID=37` ayarlar. Aynı ağda iki kişi çalışıyorsa her biri önce `export SWARM_DOMAIN_ID=<n>` ile farklı bir alan seçmelidir. Keşif aralığı `SUBNET` olmalıdır: `LOCALHOST` kipinde yaklaşık 33 süreçten sonrası birbirini bulamaz ve 7 robotluk görev başlamaz.
 
 ## Aşamalar
 
@@ -24,11 +24,50 @@ colcon test-result --all --verbose
 |---|---|---|
 | 1 | Git/CI, `swarm_interfaces`, `swarm_bringup` parametreleri | Tamamlandı |
 | 2 | `swarm_sim` ve tek robot testi | Tamamlandı |
-| 3 | Çekirdek algoritmalar ve 5 düğüm | Bekliyor |
+| 3 | Çekirdek algoritmalar ve 5 düğüm | Tamamlandı |
 | 4 | `swarm_ground_station`, çoklu robot, `launch_testing` | Bekliyor |
 | 5 | `swarm_experiments`, `swarm_analysis`, `swarm_firmware` | Bekliyor |
 
-## Simülasyon
+## Tam görev
+
+```bash
+ros2 launch swarm_bringup swarm.launch.py robots:=3 density:=0.1 seed:=1
+```
+
+Webots'u, sürücüleri ve her robot için 5 düğümü başlatır. `demo_operator_node` yer istasyonunun yerine geçer: yaşam sinyali yayımlar ve bütün robotlar hazır olunca hedefi gönderir. Aşama 4'te gerçek yer istasyonuyla değişecektir. `autostart:=false` ile kapatılır. Diğer argümanlar aşağıdaki tabloyla aynıdır.
+
+Acil durdurma ve devam:
+
+```bash
+ros2 topic pub --once --qos-durability transient_local --qos-reliability reliable /mission/stop std_msgs/msg/Bool "{data: true}"
+ros2 topic pub --once --qos-durability transient_local --qos-reliability reliable /mission/stop std_msgs/msg/Bool "{data: false}"
+```
+
+Üç robotla acil durdurma, yer istasyonu kesintisi ve varış testi (Webots gerekir):
+
+```bash
+launch_test src/swarm_bringup/test/simulation_swarm_mission.py
+```
+
+## Yazılım yapısı
+
+Çekirdek modüller `rclpy` içermez; `*_node.py` dosyaları yalnızca konu, zamanlayıcı ve parametre bağlantısını yapar. Çekirdek testleri ROS 2 kurulu olmayan bir Python'da da çalışır (`pytest`, `numpy` ve `pyyaml` yeterlidir):
+
+```bash
+export PYTHONPATH=$(printf 'src/swarm_%s:' common perception coordination planning mission control)
+python3 -m pytest $(ls src/swarm_{common,perception,coordination,planning,mission,control}/test/test_*.py | grep -v ros_contract)
+```
+
+| Paket | Çekirdek modüller | Düğüm |
+|---|---|---|
+| `swarm_common` | `grid.py`, `angles.py`, `types.py` saf Python; `node.py` (QoS, parametre) ve `runner.py` ROS 2 yardımcıları | yok |
+| `swarm_perception` | `ekf.py`, `occupancy.py` | `perception_node` |
+| `swarm_coordination` | `membership.py`, `election.py`, `formation.py`, `guidance.py`, `coordinator.py` | `coordination_node` |
+| `swarm_planning` | `planning_grid.py`, `astar.py`, `dstar_lite.py`, `route_manager.py` | `planning_node` |
+| `swarm_mission` | `state_machine.py`, `station.py` | `mission_node` |
+| `swarm_control` | `tracking.py`, `potential_field.py`, `progress.py`, `controller.py` | `control_node` |
+
+## Yalnızca simülasyon
 
 ```bash
 ros2 launch swarm_bringup simulation.launch.py robots:=3 density:=0.1 seed:=1
@@ -75,7 +114,7 @@ launch_test src/swarm_bringup/test/simulation_single_robot.py
 | Kutu kenarı | `sim`: `0.8`–`2.0 m`, `field`: `0.4`–`0.8 m` |
 | Varış panosu genişliği | `sim`: `4.0 m`, `field`: `1.5 m` |
 
-IMU ve enkoder gürültüsüzdür. Dünya koordinatlarının merkezi sahanın ortasıdır. Engeller robot sayısından bağımsızdır; aynı tohum ve yoğunluk her `N` için aynı engelleri üretir.
+IMU ve enkoder gürültüsüzdür; IMU açısal hızı, yayın aralığının ortalamasıdır. Dünya koordinatlarının merkezi sahanın ortasıdır. Engeller robot sayısından bağımsızdır; aynı tohum ve yoğunluk her `N` için aynı engelleri üretir.
 
 ## Git düzeni
 
@@ -104,6 +143,17 @@ Konu adı, mesaj tipi ve QoS tanımlarının tek kaynağı `src/swarm_interfaces
 | `/robot_N/contact` | `std_msgs/Bool` | `BEST_EFFORT` |
 | `/robot_N/battery` | `sensor_msgs/BatteryState` | `BEST_EFFORT` |
 
+Robotun kendi içindeki konular (`/robot_N/` altında, `RELIABLE`):
+
+| Konu | Tip | Yön |
+|---|---|---|
+| `mission_state` | `swarm_interfaces/MissionState` | Görev → koordinasyon, planlama, kontrol |
+| `formation_target` | `geometry_msgs/PoseStamped` | Koordinasyon → kontrol |
+| `formation_lag` | `std_msgs/Float32` | Koordinasyon → kontrol; liderde en geride kalan takipçinin hatası |
+| `approach_target` | `geometry_msgs/PoseStamped` | Görev → kontrol ve diğer robotların görev düğümleri |
+| `planning_active` | `std_msgs/Bool` | Planlama → görev |
+| `stall_time` | `std_msgs/Float32` | Kontrol → görev |
+
 Alan anlamları:
 
 - Robot kimlikleri 1'den başlar. `leader_id`, `subject_id` ve `reporter_id` için `0`, "yok" veya "yer istasyonu" demektir.
@@ -125,14 +175,25 @@ Alan anlamları:
 | `profile_twin.yaml` | `field` | `true` | D5: Webots içinde saha hızı ve yanaşma mesafesi |
 | `profile_field.yaml` | `field` | `false` | D4 |
 
-## Açık tasarım kararları
+## Tasarım kararları
 
-| Konu | Sorun | Karar aşaması |
+| Konu | Uygulama |
+|---|---|
+| Formasyon açısı | `psi = 180° ± 35°`; `psi = 35°` takipçiyi liderin önüne yerleştirirdi |
+| Sütun düzeni | Koridor `1.2 m` altına inince başlar, `2 s` boyunca `1.4 m` üstünde kalınca biter. `formation.adaptive_corridor_width: true` eşiği robot sayısına göre büyütür |
+| Gizli formasyon noktası | Nokta engel arkasındaysa takipçi, liderin geçtiği izi sürer |
+| Liderin beklemesi | Takipçiler geride kaldıkça lider yavaşlar (`motion.lag_*`) |
+| Karşılaşan robotlar | Sağdan geçer; lider ve formasyonda öndeki robot önceliklidir |
+| Güvenlik freni | İleri hızı sıfırlar; dönmeye ve geri çekilmeye izin verir |
+| Son yanaşma | Fren ve panonun itmesi kapalıdır. Hız önce `0.25 m/s`, son `0.5 m`'de `0.1 m/s` olur; `2.0 m` mesafe `0.1 m/s` ile `20 s` sınırına sığmaz |
+| Panodaki yerler | Pano `0.35 m` aralıklı yerlere bölünür, her robot ayrı bir yere yanaşır |
+| Sıkışma | `3 s` ilerleyemeyen takipçi, arkası boşsa geri çıkar. Lider `5 s`'de önündeki hücreleri engel işaretler (`/swarm/map_updates`, `SOURCE_LOCAL_MINIMUM`), yeniden planlar ve ancak o zaman geri çıkar. `10 s`'de robot pasif olur |
+| Dar geçit | `0.25 m` şişirmeyle yol yoksa `relaxed_inflation_radius` (`0.15 m`) denenir |
+| Batarya eşiği | `battery_low_threshold: 0.2` |
+
+## Açık konular
+
+| Konu | Sorun | Aşama |
 |---|---|---|
-| Formasyon açısı | `psi = 35°` takipçiyi liderin önüne yerleştirir; arkada kalması için `psi = 180° ± 35°` gerekir | 3 |
-| Sütun düzeni eşiği | V düzeni gövdelerle birlikte `N = 3` için `1.30 m`, `N = 5` için `2.44 m` yer kaplar; eşik `1.2 m` | 3 |
-| Batarya eşiği | `INACTIVE` geçişi için sayısal değer tanımlı değil | 3 |
-| Pano önünde yer paylaşımı | Panoya ilk değen robotlar orada kalırsa arkadan gelenlerin yolunu kapatır | 3 |
+| Yoğun engel | `rho = 0.30` dünyalarında robotlar dar geçitlerde birbirini kilitleyebiliyor | 5 öncesi |
 | Hızlı kipte eşzamanlama | `mode:=fast` simülasyonu düğümleri beklemez; düğümler geç kalırsa sonuçlar bilgisayar hızına bağlı olur | 5 |
-
-Karara bağlanan: `FINAL_APPROACH` durumunda güvenlik freni ve panonun itme kuvveti kapalıdır, hız `final_approach_speed` ile sınırlanır. Diğer engeller ve robotlar için itme kuvveti açık kalır.

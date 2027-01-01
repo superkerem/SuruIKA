@@ -86,3 +86,35 @@ robot_topics:
     reliability: best_effort
     durability: volatile
     depth: 5
+
+internal_topics:
+  mission_state:
+    type: swarm_interfaces/msg/MissionState
+    reliability: reliable
+    durability: volatile
+    depth: 5
+  formation_target:
+    type: geometry_msgs/msg/PoseStamped
+    reliability: reliable
+    durability: volatile
+    depth: 5
+  formation_lag:
+    type: std_msgs/msg/Float32
+    reliability: reliable
+    durability: volatile
+    depth: 5
+  approach_target:
+    type: geometry_msgs/msg/PoseStamped
+    reliability: reliable
+    durability: volatile
+    depth: 5
+  planning_active:
+    type: std_msgs/msg/Bool
+    reliability: reliable
+    durability: volatile
+    depth: 10
+  stall_time:
+    type: std_msgs/msg/Float32
+    reliability: reliable
+    durability: volatile
+    depth: 5

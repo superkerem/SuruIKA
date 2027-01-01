@@ -1,0 +1,4 @@
+#!/usr/bin/env python3
+from swarm_planning.planning_node import main
+
+main()

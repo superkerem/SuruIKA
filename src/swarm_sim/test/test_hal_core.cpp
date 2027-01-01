@@ -94,6 +94,15 @@ TEST(WheelOdometry, IgnoresInvalidAndRepeatedSamples) {
   EXPECT_EQ(odometry.state().x, 0.0);
 }
 
+TEST(MeanFilter, AveragesSamplesAndRestarts) {
+  swarm_sim::MeanFilter filter;
+  filter.add(1.0);
+  filter.add(kNotANumber);
+  filter.add(2.0);
+  EXPECT_DOUBLE_EQ(filter.takeMean(), 1.5);
+  EXPECT_DOUBLE_EQ(filter.takeMean(), 0.0);
+}
+
 TEST(CommandWatchdog, ExpiresWithoutFreshCommand) {
   swarm_sim::CommandWatchdog watchdog(0.3);
   EXPECT_TRUE(watchdog.expired(0.0));

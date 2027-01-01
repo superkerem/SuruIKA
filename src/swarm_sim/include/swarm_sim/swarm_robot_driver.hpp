@@ -2,6 +2,7 @@
 
 #include <webots/types.h>
 
+#include <array>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -47,6 +48,7 @@ private:
   double next_sensor_time_{};
   double next_battery_time_{};
   bool contact_seen_{};
+  std::array<MeanFilter, 3> angular_rates_;
 
   std::unique_ptr<WheelOdometry> odometry_;
   std::unique_ptr<CommandWatchdog> watchdog_;

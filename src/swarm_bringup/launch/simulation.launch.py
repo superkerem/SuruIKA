@@ -1,59 +1,29 @@
 from pathlib import Path
 
-import yaml
 from ament_index_python.packages import get_package_prefix, get_package_share_directory
-from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, EmitEvent, OpaqueFunction, RegisterEventHandler
 from launch.event_handlers import OnProcessExit
 from launch.events import Shutdown
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
-from swarm_sim.scenario import ALGORITHMS, ARENAS, generate_scenario
-from swarm_sim.world_writer import (
-    METADATA_NAME,
-    PROTO_NAME,
-    SUPERVISOR_NAME,
-    WORLD_NAME,
-    write_scenario,
-)
+from swarm_sim.scenario_store import LAUNCH_ARGUMENTS, load_metadata, resolve_scenario
+from swarm_sim.world_writer import SUPERVISOR_NAME, WORLD_NAME
 from webots_ros2_driver.utils import controller_ip_address, controller_protocol
 from webots_ros2_driver.webots_launcher import WebotsLauncher
 
+from launch import LaunchDescription
+
 WEBOTS_PORT = '1234'
-ARGUMENTS = {
-    'scenario': ('', 'Existing scenario directory; empty generates a new one'),
-    'robots': ('1', 'Number of robots'),
-    'density': ('0.1', 'Obstacle area ratio'),
-    'algorithm': ('astar', 'Global planner', list(ALGORITHMS)),
-    'seed': ('1', 'Scenario seed'),
-    'arena': ('sim', 'Arena profile', sorted(ARENAS)),
-    'output': ('/tmp/swarm_scenarios', 'Directory for generated scenarios'),
-    'gui': ('true', 'Show the Webots window', ['true', 'false']),
-    'mode': ('realtime', 'Webots execution mode', ['pause', 'realtime', 'fast']),
-}
 
 
 def declare_arguments():
     declarations = []
-    for name, (default, description, *choices) in ARGUMENTS.items():
+    for name, (default, description, *choices) in LAUNCH_ARGUMENTS.items():
         options = {'choices': choices[0]} if choices else {}
         declarations.append(
             DeclareLaunchArgument(name, default_value=default, description=description, **options)
         )
     return declarations
-
-
-def resolve_scenario(options, share):
-    if options['scenario']:
-        return Path(options['scenario']).expanduser().resolve()
-    scenario = generate_scenario(
-        int(options['robots']),
-        float(options['density']),
-        options['algorithm'],
-        int(options['seed']),
-        options['arena'],
-    )
-    return write_scenario(scenario, options['output'], share / 'protos' / PROTO_NAME).resolve()
 
 
 def controller_url(robot_name):
@@ -84,10 +54,10 @@ def connect_driver(name, description):
 
 
 def launch_simulation(context):
-    options = {name: LaunchConfiguration(name).perform(context) for name in ARGUMENTS}
+    options = {name: LaunchConfiguration(name).perform(context) for name in LAUNCH_ARGUMENTS}
     share = Path(get_package_share_directory('swarm_sim'))
     directory = resolve_scenario(options, share)
-    metadata = yaml.safe_load((directory / METADATA_NAME).read_text(encoding='utf-8'))
+    metadata = load_metadata(directory)
 
     webots = WebotsLauncher(
         world=str(directory / WORLD_NAME),
